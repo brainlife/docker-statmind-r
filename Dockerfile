@@ -9,9 +9,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       libgl1-mesa-dev libglu1-mesa-dev libx11-dev libfreetype6-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Connectome Workbench 2.0.1 (provides wb_command, used by ciftiTools)
+# Connectome Workbench 2.0.1 (provides wb_command, used by ciftiTools). The zip is checked
+# against its sha256 so a changed download fails the build.
+ARG WB_SHA256=2a58b075132d63cf94af45d2ede77cc000becb68a3a7f553d13774fda6e7391b
 RUN mkdir -p /opt/workbench && cd /opt \
     && curl -fsSL -o wb.zip https://www.humanconnectome.org/storage/app/media/workbench/workbench-linux64-v2.0.1.zip \
+    && echo "${WB_SHA256}  wb.zip" | sha256sum -c - \
     && unzip -q wb.zip -d /opt/workbench-unzip \
     && cp -a /opt/workbench-unzip/*/. /opt/workbench/ \
     && rm -rf wb.zip /opt/workbench-unzip
