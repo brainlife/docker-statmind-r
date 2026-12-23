@@ -19,10 +19,12 @@ ENV PATH="/opt/workbench/bin_linux64:${PATH}"
 
 # CRAN packages come from rocker/r-ver's date-fixed Posit Package Manager snapshot
 # (2025-02-27; the default repos option), so rebuilds get the same versions.
-# This list is the tool packages plus every dependency of the three pinned packages.
+# This list is the tool packages, every dependency of the three pinned packages, and
+# fastICA + pesel (fMRIscrub Suggests; pscrub() needs them).
 RUN Rscript -e 'pkgs <- c("remotes", "RNifti", "jsonlite", "ggplot2", "testthat", \
         "matrixStats", "fields", "gifti", "htmltools", "oro.nifti", "RColorBrewer", \
-        "rgl", "viridisLite", "xml2", "e1071", "robustbase"); \
+        "rgl", "viridisLite", "xml2", "e1071", "robustbase", \
+        "fastICA", "pesel"); \
       install.packages(pkgs); \
       stopifnot(all(pkgs %in% rownames(installed.packages())))'
 
