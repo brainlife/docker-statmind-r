@@ -17,17 +17,24 @@ RUN mkdir -p /opt/workbench && cd /opt \
     && rm -rf wb.zip /opt/workbench-unzip
 ENV PATH="/opt/workbench/bin_linux64:${PATH}"
 
-# Tools Apps need (current CRAN at build time)
-RUN Rscript -e 'options(repos = c(CRAN = "https://cloud.r-project.org")); \
-      install.packages(c("remotes", "RNifti", "jsonlite", "ggplot2", "testthat")); \
-      stopifnot(all(c("remotes", "RNifti", "jsonlite", "ggplot2", "testthat") %in% rownames(installed.packages())))'
+# CRAN packages come from rocker/r-ver's date-fixed Posit Package Manager snapshot
+# (2025-02-27; the default repos option), so rebuilds get the same versions.
+# This list is the tool packages plus every dependency of the three pinned packages.
+RUN Rscript -e 'pkgs <- c("remotes", "RNifti", "jsonlite", "ggplot2", "testthat", \
+        "matrixStats", "fields", "gifti", "htmltools", "oro.nifti", "RColorBrewer", \
+        "rgl", "viridisLite", "xml2", "e1071", "robustbase"); \
+      install.packages(pkgs); \
+      stopifnot(all(pkgs %in% rownames(installed.packages())))'
 
-# Pinned StatMIND packages. ciftiTools 0.22.0 is not on CRAN (CRAN has 0.21.1),
-# so it is installed from its GitHub release tag; the other two come from CRAN.
-RUN Rscript -e 'options(repos = c(CRAN = "https://cloud.r-project.org")); \
-      remotes::install_version("fMRItools", version = "0.10.1"); \
-      remotes::install_github("mandymejia/ciftiTools@v0.22.0"); \
-      remotes::install_version("fMRIscrub", version = "0.15.2")'
+# Pinned StatMIND packages (their dependencies were installed above, so dependencies = FALSE).
+# The 2025 snapshot predates fMRItools 0.10.1 and fMRIscrub 0.15.2, so those two are
+# fetched from current CRAN, which keeps its archive. ciftiTools 0.22.0 is not on CRAN
+# (CRAN has 0.21.1); it is installed from GitHub, pinned by commit SHA (= tag v0.22.0).
+RUN Rscript -e 'remotes::install_version("fMRItools", version = "0.10.1", \
+        repos = "https://cloud.r-project.org", dependencies = FALSE); \
+      remotes::install_github("mandymejia/ciftiTools@94ab4d0c52e56b2a07c32d93847757aa10c4d7e7", dependencies = FALSE); \
+      remotes::install_version("fMRIscrub", version = "0.15.2", \
+        repos = "https://cloud.r-project.org", dependencies = FALSE)'
 
 # Tell ciftiTools where Workbench lives
 RUN echo 'if (requireNamespace("ciftiTools", quietly = TRUE)) ciftiTools::ciftiTools.setOption("wb_path", "/opt/workbench")' \
