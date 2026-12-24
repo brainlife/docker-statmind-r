@@ -1,0 +1,13 @@
+name: build
+on:
+  push:
+  pull_request:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image (runs check.R as the last step)
+        run: docker build -t brainlife/statmind-r:2027.01 .
+      - name: Run check
+        run: docker run --rm brainlife/statmind-r:2027.01 Rscript /opt/check.R
